@@ -1,9 +1,9 @@
+#if URLSession
 import Foundation
 import HTTPTypes
 import OpenAPIRuntime
 import Testing
 import ElevenLabs
-import ElevenLabsURLSession
 
 private struct OfflineResponse: ClientMiddleware {
     var expectsCompactJSON = false
@@ -51,3 +51,4 @@ struct URLSessionFactoryTests {
     }
 
 }
+#endif

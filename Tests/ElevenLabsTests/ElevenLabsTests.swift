@@ -1,4 +1,4 @@
-import ElevenLabsAsyncHTTPClient
+#if AsyncHTTPClient
 import Foundation
 import OpenAPIAsyncHTTPClient
 import OpenAPIRuntime
@@ -142,3 +142,4 @@ struct ElevenLabsTests {
         let _ = createClient(apiKey: "test")
     }
 }
+#endif

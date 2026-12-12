@@ -23,7 +23,6 @@ targets: [
         name: "YourTarget",
         dependencies: [
             .product(name: "ElevenLabs", package: "ElevenLabs"),
-            .product(name: "ElevenLabsURLSession", package: "ElevenLabs"),
         ]
     ),
 ]
@@ -31,23 +30,27 @@ targets: [
 
 Use `ElevenLabsTypes` instead if you only need the types (e.g. for a server-side target that shares models).
 
-## Products
+## Products & Package Traits
 
 | Product | Description |
 |---|---|
 | `ElevenLabsTypes` | Generated models, operation inputs/outputs, and API protocol |
-| `ElevenLabs` | Transport-independent HTTP client and shared authentication |
-| `ElevenLabsURLSession` | `Client.urlSession(...)` factory |
-| `ElevenLabsAsyncHTTPClient` | `Client.asyncHTTPClient(...)` and `createClient(apiKey:)` factories |
+| `ElevenLabs` | HTTP client, shared authentication, and trait-gated transport factories |
+
+| Trait | Default | Description |
+|---|---|---|
+| `URLSession` | Yes | `Client.urlSession(...)` via `swift-openapi-urlsession` (no SwiftNIO dependency) |
+| `AsyncHTTPClient` | No | `Client.asyncHTTPClient(...)` and `createClient(apiKey:)` via `swift-openapi-async-http-client` (SwiftNIO) |
 
 ## Usage
 
 ### Creating a client
 
+By default, only the `URLSession` trait is enabled so Apple apps do not resolve or compile SwiftNIO:
+
 ```swift
 import Foundation
 import ElevenLabs
-import ElevenLabsURLSession
 
 let client = Client.urlSession(
     serverURL: URL(string: "https://api.elevenlabs.io")!,
@@ -55,12 +58,12 @@ let client = Client.urlSession(
 )
 ```
 
-For AsyncHTTPClient, add its product to your target dependencies:
+For AsyncHTTPClient, enable the `AsyncHTTPClient` trait in your `Package.swift`
+(`.package(..., traits: ["AsyncHTTPClient"])` or `traits: [.defaults, "AsyncHTTPClient"]`):
 
 ```swift
 import Foundation
 import ElevenLabs
-import ElevenLabsAsyncHTTPClient
 
 let client = Client.asyncHTTPClient(
     serverURL: URL(string: "https://api.elevenlabs.io")!,
@@ -81,9 +84,10 @@ with `.apiKey { try await keyStore.currentKey() }` for rotating keys.
 Factories accept `configuration:`, `transportConfiguration:`, and `middlewares:`.
 Additional middleware runs before shared authentication. Injected sessions/clients
 remain owned by the caller; do not shut down the transports' shared instances.
-For custom transports, use the core `Client(serverURL:configuration:transport:authentication:middlewares:)` initializer.
-The core and Types targets contain no transport dependencies; SwiftPM can still
-resolve both transport packages at the package level.
+For custom transports with zero transport dependencies, pass `traits: []` and use the
+core `Client(serverURL:configuration:transport:authentication:middlewares:)` initializer.
+Transport dependencies are gated by package traits (`condition: .when(traits:)`), so
+SwiftPM prunes unused transport packages (such as SwiftNIO) when their trait is not enabled.
 
 ### Text to Speech
 
@@ -202,7 +206,7 @@ and do not read `.env` or call the service:
 
 ```bash
 swift build
-swift test --filter 'AuthenticationTests|URLSessionFactoryTests|AsyncHTTPClientFactoryTests|ElevenLabsTypesTests|SpeechToTextTests'
+swift test --enable-all-traits --filter 'AuthenticationTests|URLSessionFactoryTests|AsyncHTTPClientFactoryTests|ElevenLabsTypesTests|SpeechToTextTests'
 ```
 
 The existing `ElevenLabsTests` suite calls the live API and reads
@@ -234,8 +238,9 @@ Sources/
   ElevenLabs/
     Authentication/                # Shared authentication and generated security metadata
     GeneratedSources/              # Generated client
-  ElevenLabsURLSession/            # URLSession factory
-  ElevenLabsAsyncHTTPClient/       # AsyncHTTPClient factory and provider helper
+    Client+URLSession.swift        # URLSession factory (#if URLSession)
+    Client+AsyncHTTPClient.swift   # AsyncHTTPClient factory (#if AsyncHTTPClient)
+    CreateClient.swift             # Provider helper (#if AsyncHTTPClient)
 Tests/
   ElevenLabsTests/                 # Live API tests plus offline authentication and speech-to-text tests
   ElevenLabsTypesTests/            # Offline response decoding tests and captured fixtures
