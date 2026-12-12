@@ -1,9 +1,9 @@
+#if AsyncHTTPClient
 import Foundation
 import HTTPTypes
 import OpenAPIRuntime
 import Testing
 import ElevenLabs
-import ElevenLabsAsyncHTTPClient
 
 private struct OfflineResponse: ClientMiddleware {
     var expectsCompactJSON = false
@@ -55,3 +55,4 @@ struct AsyncHTTPClientFactoryTests {
     }
 
 }
+#endif
