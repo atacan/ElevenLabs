@@ -1,5 +1,5 @@
+#if AsyncHTTPClient
 import Foundation
-import ElevenLabs
 
 /// Creates a client for the ElevenLabs service using the shared AsyncHTTPClient.
 public func createClient(apiKey: String) -> Client {
@@ -8,3 +8,4 @@ public func createClient(apiKey: String) -> Client {
         authentication: .apiKey(apiKey)
     )
 }
+#endif
