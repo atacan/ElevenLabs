@@ -7,18 +7,20 @@ make regenerate
 As this is a Swift package, you can find the code of the Swift package dependencies in the ".build/checkouts" directory. Look at that folder when you need to understand how to use the code from the Swift package dependencies.
 
 
-The package exposes ElevenLabsTypes, ElevenLabs, ElevenLabsURLSession, and
-ElevenLabsAsyncHTTPClient. Keep transport imports/dependencies in convenience
-targets. Shared authentication lives in ElevenLabs/Authentication; its generated
-security metadata reflects the final overlay. The overlay defines optional
-ElevenLabsAPIKey authentication in the xi-api-key header. The provider-specific
-createClient(apiKey:) helper belongs to ElevenLabsAsyncHTTPClient.
+The package exposes ElevenLabsTypes and ElevenLabs, with package traits
+`URLSession` (default) and `AsyncHTTPClient` (opt-in) gating transport dependencies
+and factories in Sources/ElevenLabs/. Keep transport imports guarded by
+`#if URLSession` / `#if AsyncHTTPClient` and out of Types. Shared authentication
+lives in ElevenLabs/Authentication; its generated security metadata reflects the
+final overlay. The overlay defines optional ElevenLabsAPIKey authentication in the
+xi-api-key header. The provider-specific createClient(apiKey:) helper lives in
+Sources/ElevenLabs/CreateClient.swift under `#if AsyncHTTPClient`.
 
 Verify changes offline with:
 
 ```bash
 swift build
-swift test --filter 'AuthenticationTests|URLSessionFactoryTests|AsyncHTTPClientFactoryTests|ElevenLabsTypesTests|SpeechToTextTests'
+swift test --enable-all-traits --filter 'AuthenticationTests|URLSessionFactoryTests|AsyncHTTPClientFactoryTests|ElevenLabsTypesTests|SpeechToTextTests'
 ```
 
 The ElevenLabsTests suite reads ELEVENLABS_API_KEY from the process environment and performs live API requests; run it only
@@ -35,12 +37,11 @@ preserved factory defaults. Keep caller overrides available, verify both factori
 offline, and remember standalone JSONDecoder needs its own date strategy.
 Do not change provider defaults without evidence from the enabled responses.
 
-Factory usage (add and import the selected convenience product):
+Factory usage (import ElevenLabs; `URLSession` is enabled by default, enable the `AsyncHTTPClient` trait for `asyncHTTPClient`):
 
 ```swift
 import Foundation
 import ElevenLabs
-import ElevenLabsURLSession
 
 let client = Client.urlSession(
     serverURL: URL(string: "https://api.elevenlabs.io")!,
@@ -51,7 +52,6 @@ let client = Client.urlSession(
 ```swift
 import Foundation
 import ElevenLabs
-import ElevenLabsAsyncHTTPClient
 
 let client = Client.asyncHTTPClient(
     serverURL: URL(string: "https://api.elevenlabs.io")!,
